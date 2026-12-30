@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+<link rel="icon" href="/favicon.ico" />
+<title>铜雀绮策 · 曹操动画正路对比样板</title>
+<style>
+  :root {
+    --gold: #d4a84b;
+    --gold-dim: #a67c2e;
+    --crimson: #8b1e2d;
+    --ink: #0c0a10;
+    --glass: rgba(12,10,16,0.72);
+    --line: rgba(212,168,75,0.45);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: var(--ink); font-family: "Segoe UI", "PingFang SC", "Noto Sans SC", sans-serif; color: #f5e6c8; }
+  #c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  #hud {
+    position: fixed; inset: 0; pointer-events: none; z-index: 10;
+    display: flex; flex-direction: column; justify-content: space-between;
+    padding: 14px 18px 18px;
+  }
+  .bar {
+    pointer-events: auto;
+    display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+    background: var(--glass); border: 1px solid var(--line); border-radius: 14px;
+    padding: 10px 12px; backdrop-filter: blur(10px); box-shadow: 0 8px 32px rgba(0,0,0,.45);
+  }
+  .title {
+    font-size: 14px; letter-spacing: .08em; color: var(--gold);
+    margin-right: 8px; white-space: nowrap;
+  }
+  .title small { color: #b9a78a; font-weight: 400; margin-left: 6px; }
+  .pills { display: flex; flex-wrap: wrap; gap: 6px; }
+  button.pill {
+    appearance: none; border: 1px solid rgba(212,168,75,.35);
+    background: rgba(30,22,18,.85); color: #f0d9a8;
+    border-radius: 999px; padding: 7px 12px; font-size: 12px; cursor: pointer;
+    transition: .15s ease; white-space: nowrap;
+  }
+  button.pill:hover { border-color: var(--gold); color: #fff; }
+  button.pill.active {
+    background: linear-gradient(135deg, #8b1e2d, #5a1420);
+    border-color: var(--gold); color: #ffe7b0; box-shadow: 0 0 0 1px rgba(212,168,75,.35) inset;
+  }
+  .group-label { font-size: 11px; color: #9a8668; margin: 0 2px 0 8px; }
+  .slider-wrap { display: flex; align-items: center; gap: 8px; margin-left: 8px; font-size: 12px; color: #cbb892; }
+  .slider-wrap input { width: 110px; accent-color: var(--gold); }
+  #fps {
+    position: absolute; top: 16px; right: 20px;
+    font-variant-numeric: tabular-nums; font-size: 12px;
+    background: var(--glass); border: 1px solid var(--line); border-radius: 8px;
+    padding: 6px 10px; color: #9dffb0; pointer-events: none;
+  }
+  .labels {
+    display: flex; justify-content: space-between; gap: 12px; pointer-events: none;
+  }
+  .char-label {
+    flex: 1; text-align: center; font-size: 13px; color: #f0d9a8;
+    text-shadow: 0 2px 8px rgba(0,0,0,.8);
+    background: linear-gradient(180deg, transparent, rgba(0,0,0,.35));
+    padding: 8px 10px; border-radius: 10px;
+  }
+  .char-label span { display: block; font-size: 11px; color: #b9a78a; margin-top: 2px; }
+  #status {
+    font-size: 11px; color: #9a8668; margin-left: auto; padding-right: 4px;
+  }
+  #loading {
+    position: fixed; inset: 0; z-index: 20; display: grid; place-items: center;
+    background: radial-gradient(ellipse at center, #1a1218 0%, #07050a 70%);
+    color: #f0d9a8; font-size: 15px; letter-spacing: .12em;
+  }
+  #loading .spin {
+    width: 36px; height: 36px; border: 2px solid rgba(212,168,75,.25);
+    border-top-color: var(--gold); border-radius: 50%;
+    animation: spin 0.8s linear infinite; margin: 0 auto 14px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <div id="loading"><div><div class="spin"></div>正在加载真 3D VRM 与 2D 骨骼样板…</div></div>
+  <div id="hud" class="hidden">
+    <div class="bar" id="topbar">
+      <div class="title">铜雀绮策 · 曹操动画正路对比 <small>60 FPS Benchmark</small></div>
+      <span class="group-label">视角</span>
+      <div class="pills" id="viewPills">
+        <button class="pill active" data-view="side">并排对比</button>
+        <button class="pill" data-view="a">正路 A：真 3D (VRM)</button>
+        <button class="pill" data-view="b">正路 B：2D 骨骼 (类Spine)</button>
+      </div>
+      <span class="group-label">动作</span>
+      <div class="pills" id="actionPills">
+        <button class="pill active" data-action="auto">自动演示</button>
+        <button class="pill" data-action="idle">待机</button>
+        <button class="pill" data-action="run">奔跑</button>
+        <button class="pill" data-action="attack">挥砍连招</button>
+      </div>
+      <span class="group-label">镜头</span>
+      <div class="pills" id="camPills">
+        <button class="pill active" data-cam="full">全身战斗视角</button>
+        <button class="pill" data-cam="face">拉近看脸</button>
+      </div>
+      <div class="slider-wrap">
+        <span>移速</span>
+        <input id="speed" type="range" min="0.5" max="1.5" step="0.05" value="1" />
+        <span id="speedVal">1.00x</span>
+      </div>
+      <div id="status">就绪</div>
+    </div>
+    <div id="fps">-- FPS</div>
+    <div class="labels">
+      <div class="char-label" id="labelA">正路 A · 真 3D VRM 美少女<span>AliciaSolid 开源模型 · 曹操帝金绯红定制 · 倚天剑</span></div>
+      <div class="char-label" id="labelB">正路 B · 高精 2D 骨骼拆件<span>类 Spine 60FPS · 眨眼/弹簧发披风 · 速度锁定奔跑</span></div>
+    </div>
+  </div>
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

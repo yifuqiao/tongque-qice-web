@@ -1,0 +1,5 @@
+AliciaSolid VRM Sample
+Source: https://github.com/vrm-c/UniVRM
+Path: Tests/Models/Alicia_vrm-0.51/AliciaSolid_vrm-0.51.vrm
+License: Redistributed as part of UniVRM test/sample assets (see UniVRM repository license / VRM Consortium sample terms).
+Used here as Route A base mesh for 《铜雀绮策》 animation benchmark, with runtime material tint + accessory crown/sword for Cao Cao imperial accent.

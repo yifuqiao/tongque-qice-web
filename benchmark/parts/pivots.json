@@ -1,0 +1,82 @@
+{
+  "arm_back": {
+    "w": 191,
+    "h": 961,
+    "px": 0.5,
+    "py": 0.08,
+    "pivot_px": 96,
+    "pivot_py": 77
+  },
+  "arm_front": {
+    "w": 305,
+    "h": 917,
+    "px": 0.5,
+    "py": 0.08,
+    "pivot_px": 152,
+    "pivot_py": 73
+  },
+  "cape_back": {
+    "w": 691,
+    "h": 1046,
+    "px": 0.5,
+    "py": 0.08,
+    "pivot_px": 346,
+    "pivot_py": 84
+  },
+  "hair_back": {
+    "w": 399,
+    "h": 1087,
+    "px": 0.5,
+    "py": 0.08,
+    "pivot_px": 200,
+    "pivot_py": 87
+  },
+  "head_blink": {
+    "w": 858,
+    "h": 1024,
+    "px": 0.5,
+    "py": 0.88,
+    "pivot_px": 429,
+    "pivot_py": 901
+  },
+  "head_open": {
+    "w": 832,
+    "h": 1024,
+    "px": 0.5,
+    "py": 0.88,
+    "pivot_px": 416,
+    "pivot_py": 901
+  },
+  "leg_back": {
+    "w": 190,
+    "h": 951,
+    "px": 0.5,
+    "py": 0.08,
+    "pivot_px": 95,
+    "pivot_py": 76
+  },
+  "leg_front": {
+    "w": 174,
+    "h": 947,
+    "px": 0.5,
+    "py": 0.08,
+    "pivot_px": 87,
+    "pivot_py": 76
+  },
+  "sword": {
+    "w": 997,
+    "h": 999,
+    "px": 0.22,
+    "py": 0.78,
+    "pivot_px": 219,
+    "pivot_py": 779
+  },
+  "torso": {
+    "w": 678,
+    "h": 1021,
+    "px": 0.5,
+    "py": 0.92,
+    "pivot_px": 339,
+    "pivot_py": 939
+  }
+}
