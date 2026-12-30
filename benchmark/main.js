@@ -134,44 +134,105 @@ cobble.position.set(0, 0.01, 0.6);
 cobble.receiveShadow = true;
 scene.add(cobble);
 
-// Backdrop wall
-const wall = new THREE.Mesh(
-  new THREE.PlaneGeometry(24, 6),
-  new THREE.MeshStandardMaterial({ color: 0x2a1c22, roughness: 0.9 })
-);
-wall.position.set(0, 2.8, -4.5);
-scene.add(wall);
-// Gate silhouette
-const gate = new THREE.Mesh(
-  new THREE.BoxGeometry(2.4, 3.2, 0.4),
-  new THREE.MeshStandardMaterial({ color: 0x4a3420, roughness: 0.8 })
-);
-gate.position.set(0, 1.6, -4.2);
-gate.castShadow = true;
-scene.add(gate);
+// Backdrop: dark atmospheric gradient + distant moonlit imperial arch silhouette
+function makeBackdropTexture() {
+  const c = document.createElement('canvas');
+  c.width = 2048; c.height = 1024;
+  const g = c.getContext('2d');
+  const grad = g.createLinearGradient(0, 0, 0, 1024);
+  grad.addColorStop(0, '#14101f');
+  grad.addColorStop(0.45, '#1c1630');
+  grad.addColorStop(0.78, '#261c34');
+  grad.addColorStop(1, '#2c2236');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 2048, 1024);
+  // moon glow high behind the arch
+  const moon = g.createRadialGradient(1024, 250, 20, 1024, 250, 520);
+  moon.addColorStop(0, 'rgba(214, 206, 236, 0.34)');
+  moon.addColorStop(0.35, 'rgba(150, 140, 190, 0.12)');
+  moon.addColorStop(1, 'rgba(80, 70, 120, 0)');
+  g.fillStyle = moon;
+  g.fillRect(0, 0, 2048, 1024);
+  g.fillStyle = 'rgba(226, 222, 240, 0.55)';
+  g.beginPath(); g.arc(1024, 236, 78, 0, Math.PI * 2); g.fill();
+  // distant palace silhouette — soft arch only, no flat rectangular panels
+  g.fillStyle = 'rgba(8, 6, 16, 0.28)';
+  const cx = 1024;
+  // roof tiers
+  function roof(y, halfW, h) {
+    g.beginPath();
+    g.moveTo(cx - halfW - 70, y);
+    g.quadraticCurveTo(cx - halfW, y - h * 0.2, cx - halfW + 40, y - h);
+    g.lineTo(cx + halfW - 40, y - h);
+    g.quadraticCurveTo(cx + halfW, y - h * 0.2, cx + halfW + 70, y);
+    g.closePath();
+    g.fill();
+  }
+  roof(566, 360, 70);
+  g.fillRect(cx - 230, 440, 460, 70);
+  roof(446, 270, 64);
+  g.fillRect(cx - 150, 330, 300, 60);
+  roof(336, 190, 56);
+  // arch opening hinted by slightly lighter rim
+  g.fillStyle = 'rgba(40, 30, 52, 0.55)';
+  g.beginPath();
+  g.moveTo(cx - 90, 760);
+  g.lineTo(cx - 90, 650);
+  g.arc(cx, 650, 90, Math.PI, 0);
+  g.lineTo(cx + 90, 760);
+  g.closePath();
+  g.fill();
 
-// Enemy training target (wooden armored dummy)
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+const wall = new THREE.Mesh(
+  new THREE.PlaneGeometry(30, 15),
+  new THREE.MeshBasicMaterial({ map: makeBackdropTexture(), fog: false, depthWrite: false })
+);
+wall.position.set(0, 3.4, -7.5);
+scene.add(wall);
+
+// Three Kingdoms bronze-rimmed war target stand
 function makeTarget() {
   const g = new THREE.Group();
-  const post = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.06, 0.07, 1.15, 10),
-    new THREE.MeshStandardMaterial({ color: 0x6b4a2a, roughness: 0.7 })
-  );
-  post.position.y = 0.58;
+  const bronze = new THREE.MeshStandardMaterial({ color: 0xb08a45, metalness: 0.85, roughness: 0.32, emissive: 0x3a2608, emissiveIntensity: 0.25 });
+  const darkBronze = new THREE.MeshStandardMaterial({ color: 0x5e4526, metalness: 0.7, roughness: 0.45 });
+  const lacquer = new THREE.MeshStandardMaterial({ color: 0x1a1418, metalness: 0.25, roughness: 0.55 });
+  const crimson = new THREE.MeshStandardMaterial({ color: 0x7a1420, metalness: 0.15, roughness: 0.6 });
+  // stepped base
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.2, 0.06, 20), darkBronze);
+  base.position.y = 0.03;
+  base.castShadow = true;
+  g.add(base);
+  const baseTop = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.14, 0.05, 20), bronze);
+  baseTop.position.y = 0.085;
+  g.add(baseTop);
+  // slim lacquered post
+  const post = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.034, 0.78, 12), lacquer);
+  post.position.y = 0.48;
   post.castShadow = true;
   g.add(post);
-  const shield = new THREE.Mesh(
-    new THREE.BoxGeometry(0.28, 0.38, 0.06),
-    new THREE.MeshStandardMaterial({ color: 0x8a5a28, metalness: 0.35, roughness: 0.5, emissive: 0x221100, emissiveIntensity: 0.2 })
-  );
-  shield.position.set(0, 0.95, 0.08);
-  g.add(shield);
-  const boss = new THREE.Mesh(
-    new THREE.SphereGeometry(0.08, 10, 10),
-    new THREE.MeshStandardMaterial({ color: 0x3a2a18 })
-  );
-  boss.position.y = 1.22;
+  // round war drum target, facing camera
+  const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.05, 32), crimson);
+  drum.rotation.x = Math.PI / 2;
+  drum.position.set(0, 1.0, 0.0);
+  drum.castShadow = true;
+  g.add(drum);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.022, 10, 36), bronze);
+  rim.position.set(0, 1.0, 0.0);
+  g.add(rim);
+  const inner = new THREE.Mesh(new THREE.TorusGeometry(0.105, 0.01, 8, 28), bronze);
+  inner.position.set(0, 1.0, 0.028);
+  g.add(inner);
+  const boss = new THREE.Mesh(new THREE.SphereGeometry(0.045, 14, 12), bronze);
+  boss.position.set(0, 1.0, 0.03);
   g.add(boss);
+  // small bronze finial
+  const finial = new THREE.Mesh(new THREE.SphereGeometry(0.035, 12, 10), bronze);
+  finial.position.y = 1.25;
+  g.add(finial);
   const ring = new THREE.Mesh(
     new THREE.TorusGeometry(0.2, 0.012, 8, 24),
     new THREE.MeshBasicMaterial({ color: 0xff6644, transparent: true, opacity: 0 })
@@ -298,41 +359,89 @@ function makeJianSword() {
   return g;
 }
 
+function recolorWearTexture(tex) {
+  const img = tex.image;
+  if (!img || !img.width) return tex;
+  const c = document.createElement('canvas');
+  c.width = img.width; c.height = img.height;
+  const g = c.getContext('2d');
+  g.drawImage(img, 0, 0);
+  const data = g.getImageData(0, 0, c.width, c.height);
+  const d = data.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const r = d[i] / 255, gg = d[i + 1] / 255, b = d[i + 2] / 255;
+    const mx = Math.max(r, gg, b), mn = Math.min(r, gg, b);
+    const lum = 0.3 * r + 0.59 * gg + 0.11 * b;
+    const sat = mx - mn;
+    // whiteness: bright and low saturation -> lace / trim
+    const white = Math.min(1, Math.max(0, (lum - 0.72) / 0.18)) * Math.min(1, Math.max(0, (0.22 - sat) / 0.14));
+    // obsidian charcoal base, keeps painted shading via luminance
+    const shade = Math.min(1.25, lum / 0.78);
+    let cr = 0.075 * shade + 0.012;
+    let cg = 0.070 * shade + 0.012;
+    let cb = 0.095 * shade + 0.018;
+    // warm gold accents on the pale trim
+    const gr = 0.86 * shade, ggc = 0.66 * shade, gb = 0.30 * shade;
+    cr = cr * (1 - white) + gr * white;
+    cg = cg * (1 - white) + ggc * white;
+    cb = cb * (1 - white) + gb * white;
+    d[i] = Math.round(Math.min(1, cr) * 255);
+    d[i + 1] = Math.round(Math.min(1, cg) * 255);
+    d[i + 2] = Math.round(Math.min(1, cb) * 255);
+  }
+  g.putImageData(data, 0, 0);
+  const out = new THREE.CanvasTexture(c);
+  out.colorSpace = THREE.SRGBColorSpace;
+  out.flipY = tex.flipY;
+  out.wrapS = tex.wrapS; out.wrapT = tex.wrapT;
+  out.needsUpdate = true;
+  return out;
+}
+
+let imperialWearTex = null;
+let imperialBodyTex = null;
 function tintVrmForCaocao(vrmObj) {
   let i = 0;
+  const recolored = new Map();
   vrmObj.scene.traverse((obj) => {
     if (!obj.isMesh || !obj.material) return;
     const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
     for (const m of mats) {
-      const name = ((obj.name || '') + ' ' + (m.name || '')).toLowerCase();
-      const isFace = /face|skin|eye|blink|mouth|lip|tooth|head_/.test(name);
-      const isHair = /hair|bangs|ahoge|twin/.test(name);
-      // MToon color helpers
-      const setCol = (col, r, g, b) => { if (col) { if (col.isColor) col.setRGB(r,g,b); else { col.r=r; col.g=g; col.b=b; } } };
-      if (isFace) continue;
-      if (isHair) {
-        setCol(m.color, 0.18, 0.07, 0.24);
-        setCol(m.shadeColorFactor, 0.08, 0.03, 0.12);
-        setCol(m.shadeColor, 0.08, 0.03, 0.12);
+      const mname = (m.name || '').toLowerCase();
+      const setCol = (col, r, g, b) => { if (col) { if (col.isColor) col.setRGB(r, g, b); else { col.r = r; col.g = g; col.b = b; } } };
+      // keep anime face / skin / eyes untouched and bright
+      if (/face|skin|eye|blink|mouth|lip|tooth|mastuge/.test(mname)) continue;
+      if (mname === 'alicia_other_zwrite' || mname.startsWith('alicia_other_zwrite')) continue;
+      if (mname === 'alicia_body' || mname.startsWith('alicia_body ') || mname === 'alicia_body_wear' || mname.startsWith('alicia_body_wear')) {
+        if (imperialBodyTex) {
+          m.map = imperialBodyTex;
+          if (m.uniforms?.map) m.uniforms.map.value = imperialBodyTex;
+        }
+        setCol(m.color, 1, 1, 1);
+        m.needsUpdate = true;
+        i++;
         continue;
       }
-      // Heuristic: pale/blue/pink clothes -> imperial palette
-      const c = m.color;
-      if (!c) continue;
-      const lum = (c.r || 0) * 0.3 + (c.g || 0) * 0.5 + (c.b || 0) * 0.2;
-      // Alternate body meshes: even indices crimson, odd black-gold for variation
-      if (lum > 0.45 || c.b > c.r) {
-        setCol(m.color, 0.42, 0.07, 0.12);
-        setCol(m.shadeColorFactor, 0.18, 0.03, 0.05);
-        setCol(m.shadeColor, 0.18, 0.03, 0.05);
-      } else {
-        setCol(m.color, 0.12, 0.08, 0.05);
-        setCol(m.shadeColorFactor, 0.05, 0.03, 0.02);
-        setCol(m.shadeColor, 0.05, 0.03, 0.02);
+      if (/hair/.test(mname)) {
+        setCol(m.color, 0.20, 0.08, 0.27);
+        setCol(m.shadeColorFactor, 0.09, 0.03, 0.13);
+        setCol(m.shadeColor, 0.09, 0.03, 0.13);
+        continue;
       }
-      if (m.emissive) { m.emissive.setRGB(0.18, 0.1, 0.03); m.emissiveIntensity = 0.18; }
-      if ('metalness' in m) m.metalness = Math.max(m.metalness || 0, 0.3);
-      if ('roughness' in m) m.roughness = Math.min(m.roughness ?? 1, 0.55);
+      if (mname === 'alicia_wear' || mname.startsWith('alicia_wear')) {
+        if (imperialWearTex) {
+          m.map = imperialWearTex;
+          if (m.uniforms?.map) m.uniforms.map.value = imperialWearTex;
+        }
+        // texture already carries charcoal + gold; keep multiplier neutral
+        setCol(m.color, 1, 1, 1);
+        setCol(m.shadeColorFactor, 0.42, 0.40, 0.50);
+        setCol(m.shadeColor, 0.42, 0.40, 0.50);
+        if (m.emissive) { m.emissive.setRGB(0, 0, 0); m.emissiveIntensity = 0; }
+        m.needsUpdate = true;
+        i++;
+        continue;
+      }
       i++;
     }
   });
@@ -364,15 +473,24 @@ async function loadVRM() {
   v.scene.updateMatrixWorld(true);
   box = new THREE.Box3().setFromObject(v.scene);
   console.log('[VRM] final height', (box.max.y - box.min.y).toFixed(3), 'y', box.min.y.toFixed(3), '->', box.max.y.toFixed(3));
+  imperialBodyTex = await new THREE.TextureLoader().loadAsync('./models/caocao_body_imperial.png');
+  imperialBodyTex.colorSpace = THREE.SRGBColorSpace;
+  imperialBodyTex.flipY = false;
+  imperialBodyTex.needsUpdate = true;
+  imperialWearTex = await new THREE.TextureLoader().loadAsync('./models/caocao_wear_imperial.png');
+  imperialWearTex.colorSpace = THREE.SRGBColorSpace;
+  imperialWearTex.flipY = false;
+  imperialWearTex.needsUpdate = true;
   tintVrmForCaocao(v);
   v.scene.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   swordA = makeJianSword();
-  swordA.scale.setScalar(1.15);
+  swordA.scale.setScalar(1.05);
   const hand = v.humanoid.getNormalizedBoneNode('rightHand');
   if (hand) {
     hand.add(swordA);
-    swordA.position.set(-0.01, -0.03, 0.06);
-    swordA.rotation.set(-Math.PI * 0.5, Math.PI * 0.05, Math.PI * 0.1);
+    // Grip sits in the palm; blade angles forward and slightly up (heroic guard), not straight up.
+    swordA.position.set(0.0, -0.02, 0.02);
+    swordA.rotation.set(0, 0, 0);
   }
   // Imperial gold crown accent for Cao Cao identity
   const headBone = v.humanoid.getNormalizedBoneNode('head');
@@ -578,7 +696,36 @@ function animateVRM(dt, phase, speed) {
     window.__vrmHeadX = wp.x;
     window.__vrmHeadZ = wp.z;
   }
+  curlSwordGrip();
   vrm.update(dt);
+}
+
+// Close the right hand into a fist around the 倚天剑 hilt.
+function curlSwordGrip() {
+  const fingers = ['rightIndex', 'rightMiddle', 'rightRing', 'rightLittle'];
+  for (const f of fingers) {
+    const prox = bone(f + 'Proximal');
+    const inter = bone(f + 'Intermediate');
+    const dist = bone(f + 'Distal');
+    if (prox) prox.rotation.set(0, 0, 1.25);
+    if (inter) inter.rotation.set(0, 0, 1.35);
+    if (dist) dist.rotation.set(0, 0, 0.9);
+  }
+  const tp = bone('rightThumbProximal');
+  const ti = bone('rightThumbIntermediate');
+  const td = bone('rightThumbDistal');
+  if (tp) tp.rotation.set(0.2, 0.5, 0.6);
+  if (ti) ti.rotation.set(0, 0.3, 0.5);
+  if (td) td.rotation.set(0, 0.2, 0.4);
+  if (swordA && swordA.parent) {
+    // Aim the blade forward (+Z, toward camera) and upward, angled out to her right,
+    // independent of the hand bone's rest orientation.
+    const desired = new THREE.Vector3(-0.62, 0.42, 0.66).normalize();
+    const pq = new THREE.Quaternion();
+    swordA.parent.getWorldQuaternion(pq);
+    const localDir = desired.applyQuaternion(pq.invert());
+    swordA.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), localDir);
+  }
 }
 
 function showSlash(mesh, rootPos, k, tilt) {
@@ -623,6 +770,7 @@ function makePartPlane(tex, pivot, displayH) {
   const mesh = new THREE.Mesh(geo, mat);
   return mesh;
 }
+function setOrder(mesh, order) { mesh.renderOrder = order; return mesh; }
 
 async function loadRigB() {
   const loader = new THREE.TextureLoader();
@@ -647,12 +795,12 @@ async function loadRigB() {
   pelvis.add(legFront);
   pelvis.add(torso);
 
-  legBack.add(makePartPlane(texs.leg_back, PIVOTS.leg_back, 0.72));
-  legFront.add(makePartPlane(texs.leg_front, PIVOTS.leg_front, 0.72));
-  cape.add(makePartPlane(texs.cape_back, PIVOTS.cape_back, 0.95));
-  cape.position.set(-0.02, 0.55, -0.045);
+  legBack.add(setOrder(makePartPlane(texs.leg_back, PIVOTS.leg_back, 0.72), 3));
+  legFront.add(setOrder(makePartPlane(texs.leg_front, PIVOTS.leg_front, 0.72), 4));
+  cape.add(setOrder(makePartPlane(texs.cape_back, PIVOTS.cape_back, 0.95), 0));
+  cape.position.set(-0.01, 0.60, -0.06);
 
-  const torsoMesh = makePartPlane(texs.torso, PIVOTS.torso, 0.85);
+  const torsoMesh = setOrder(makePartPlane(texs.torso, PIVOTS.torso, 0.85), 5);
   torso.add(torsoMesh);
 
   const hair = new THREE.Group();
@@ -666,22 +814,22 @@ async function loadRigB() {
   // Torso pivot is at hip (bottom); place child anchors
   // Torso visual top ~0.78 local units above hip pivot; seat head/arms on neck/shoulders
   hair.position.set(0.03, 0.70, -0.035);
-  hair.add(makePartPlane(texs.hair_back, PIVOTS.hair_back, 0.62));
+  hair.add(setOrder(makePartPlane(texs.hair_back, PIVOTS.hair_back, 0.62), 1));
   armBack.position.set(-0.14, 0.62, -0.025);
-  armBack.add(makePartPlane(texs.arm_back, PIVOTS.arm_back, 0.52));
+  armBack.add(setOrder(makePartPlane(texs.arm_back, PIVOTS.arm_back, 0.52), 2));
   head.position.set(0.01, 0.74, 0.03);
-  const headOpen = makePartPlane(texs.head_open, PIVOTS.head_open, 0.40);
-  const headBlink = makePartPlane(texs.head_blink, PIVOTS.head_blink, 0.40);
+  const headOpen = setOrder(makePartPlane(texs.head_open, PIVOTS.head_open, 0.40), 7);
+  const headBlink = setOrder(makePartPlane(texs.head_blink, PIVOTS.head_blink, 0.40), 7);
   headBlink.visible = false;
   head.add(headOpen);
   head.add(headBlink);
   armFront.position.set(0.16, 0.60, 0.045);
-  armFront.add(makePartPlane(texs.arm_front, PIVOTS.arm_front, 0.55));
+  armFront.add(setOrder(makePartPlane(texs.arm_front, PIVOTS.arm_front, 0.55), 6));
 
   const sword = new THREE.Group();
   armFront.add(sword);
   sword.position.set(0.01, -0.46, 0.04);
-  sword.add(makePartPlane(texs.sword, PIVOTS.sword, 0.70));
+  sword.add(setOrder(makePartPlane(texs.sword, PIVOTS.sword, 0.70), 8));
 
   root.scale.set(0.92, 0.92, 0.92);
   rigB.add(root);
@@ -741,8 +889,8 @@ function animateRigB(dt, phase, speed) {
     B.legBack.rotation.z = 0.06;
     B.legFront.rotation.z = -0.05;
     B.armBack.rotation.z = 0.22;
-    B.armFront.rotation.z = -0.28;
-    B.sword.rotation.z = -0.35;
+    B.armFront.rotation.z = 0.10;
+    B.sword.rotation.z = -2.75;
     hairTarget = sway * 0.4;
     capeTarget = -sway * 0.6;
     rigB.position.x = 1.25;
@@ -760,8 +908,8 @@ function animateRigB(dt, phase, speed) {
     B.legBack.rotation.z = leg * 0.55;
     B.legFront.rotation.z = leg2 * 0.55;
     B.armBack.rotation.z = -leg * 0.5 + 0.2;
-    B.armFront.rotation.z = -leg2 * 0.35 - 0.3;
-    B.sword.rotation.z = -0.15;
+    B.armFront.rotation.z = -leg2 * 0.22 + 0.06;
+    B.sword.rotation.z = -2.65;
     hairTarget = -leg * 0.25 - 0.15;
     capeTarget = leg * 0.35 - 0.2;
     state.cobbleOffset += baseSpeed * dt;
@@ -872,8 +1020,9 @@ function applyView() {
   const showB = state.view === 'side' || state.view === 'b';
   vrmRoot.visible = showA;
   rigB.visible = showB;
-  targetA.visible = showA;
-  targetB.visible = showB;
+  const attacking = currentPhase() === 'attack' && state.cam !== 'face';
+  targetA.visible = showA && attacking;
+  targetB.visible = showB && attacking;
   document.getElementById('labelA').style.opacity = showA ? '1' : '0.25';
   document.getElementById('labelB').style.opacity = showB ? '1' : '0.25';
   const headAY = window.__vrmHeadY || 1.45;
@@ -956,6 +1105,11 @@ function frame2() {
   }
   updateAuto(dt);
   const phase = currentPhase();
+  {
+    const attacking = phase === 'attack' && state.cam !== 'face';
+    targetA.visible = (state.view === 'side' || state.view === 'a') && attacking;
+    targetB.visible = (state.view === 'side' || state.view === 'b') && attacking;
+  }
   if (phase !== 'attack') { slashA.visible = false; slashB.visible = false; slashA.material.opacity = 0; slashB.material.opacity = 0; }
   animateVRM(dt, phase, state.speed);
   animateRigB(dt, phase, state.speed);
@@ -1006,3 +1160,6 @@ Promise.all([loadVRM(), loadRigB()])
     console.error(err);
     document.getElementById('loading').innerHTML = '<div style="color:#ff8899;max-width:520px;padding:20px;text-align:center">加载失败：' + (err?.message || err) + '</div>';
   });
+
+
+window.__dbgScene = scene;
